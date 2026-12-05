@@ -1,0 +1,2532 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Health OS — Personal Health Knowledge Repository</title>
+  <style>
+    :root {
+      --bg-app: #ffffff;
+      --bg-sidebar: #f8fafc;
+      --bg-card: #ffffff;
+      --bg-muted: #f1f5f9;
+      --bg-hover: #eef2f7;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+      --text-muted: #94a3b8;
+      --border: #e2e8f0;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --accent-text: #115e59;
+      --danger: #dc2626;
+      --danger-soft: #fee2e2;
+      --warning: #d97706;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+      --radius: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang HK", "Microsoft JhengHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    [data-theme="dark"] {
+      --bg-app: #0b1120;
+      --bg-sidebar: #0f172a;
+      --bg-card: #131c31;
+      --bg-muted: #1e293b;
+      --bg-hover: #243247;
+      --text-main: #f1f5f9;
+      --text-sub: #cbd5e1;
+      --text-muted: #64748b;
+      --border: #1e293b;
+      --accent: #14b8a6;
+      --accent-soft: rgba(20, 184, 166, 0.16);
+      --accent-text: #5eead4;
+      --danger: #f87171;
+      --danger-soft: rgba(248, 113, 113, 0.15);
+      --shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; height: 100%;
+      font-family: var(--font-sans);
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .app-shell {
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      width: 248px;
+      min-width: 248px;
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: transform 0.2s ease;
+      z-index: 30;
+    }
+    .brand {
+      padding: 18px 18px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 3px;
+    }
+
+    .nav-list {
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .nav-btn {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      background: transparent;
+      color: var(--text-sub);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13.5px;
+      font-weight: 500;
+      text-align: left;
+      transition: background 0.15s, color 0.15s;
+    }
+    .nav-btn:hover { background: var(--bg-hover); color: var(--text-main); }
+    .nav-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent-text);
+      font-weight: 600;
+    }
+    .nav-left { display: flex; align-items: center; gap: 9px; }
+    .nav-count {
+      font-size: 11px;
+      color: var(--text-muted);
+      background: var(--bg-muted);
+      padding: 1px 6px;
+      border-radius: 999px;
+    }
+    .nav-btn.active .nav-count {
+      background: rgba(15, 118, 110, 0.14);
+      color: var(--accent-text);
+    }
+
+    .sidebar-footer {
+      padding: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .vault-status {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-sub);
+      font-size: 11.5px;
+    }
+    .dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #22c55e; flex-shrink: 0;
+    }
+    .dot.synced { background: var(--accent); }
+
+    /* Main Workspace */
+    .main-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      overflow: hidden;
+    }
+    .topbar {
+      height: 54px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 22px;
+      background: var(--bg-app);
+      flex-shrink: 0;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 12px; }
+    .menu-toggle {
+      display: none;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      border-radius: 6px;
+      padding: 5px 9px;
+      cursor: pointer;
+    }
+    .page-title { font-size: 15px; font-weight: 600; }
+    .topbar-actions { display: flex; align-items: center; gap: 8px; }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 22px;
+    }
+    .content.full-bleed { padding: 0; overflow: hidden; display: flex; flex-direction: column; }
+
+    /* Reusable UI */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 7px 13px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .btn:hover { background: var(--bg-hover); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
+    .btn-primary:hover { opacity: 0.92; background: var(--accent); }
+    .btn-danger {
+      color: var(--danger);
+      border-color: var(--danger-soft);
+      background: var(--danger-soft);
+    }
+    .btn-sm { padding: 4px 10px; font-size: 12px; }
+
+    .grid { display: grid; gap: 16px; }
+    .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-sub);
+      margin: 0 0 10px 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .stat-num { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .stat-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      background: var(--bg-muted);
+      color: var(--text-sub);
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .tag:hover { border-color: var(--accent); color: var(--accent-text); }
+    .tag.accent { background: var(--accent-soft); color: var(--accent-text); }
+    .wikilink {
+      color: var(--accent-text);
+      background: var(--accent-soft);
+      padding: 1px 6px;
+      border-radius: 4px;
+      cursor: pointer;
+      text-decoration: none;
+      font-weight: 500;
+      font-size: 0.94em;
+    }
+    .wikilink.ghost {
+      background: transparent;
+      border: 1px dashed var(--accent);
+      color: var(--accent);
+    }
+
+    input, textarea, select {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-app);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    textarea.mono { font-family: var(--font-mono); font-size: 12.5px; line-height: 1.55; }
+
+    /* Repository Split View */
+    .repo-layout {
+      display: grid;
+      grid-template-columns: 270px 1fr;
+      height: 100%;
+      min-height: 0;
+    }
+    .repo-tree {
+      border-right: 1px solid var(--border);
+      background: var(--bg-sidebar);
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .folder-group { margin-bottom: 10px; }
+    .folder-head {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 4px 6px;
+      display: flex;
+      justify-content: space-between;
+    }
+    .note-item {
+      padding: 7px 10px;
+      border-radius: 7px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-sub);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .note-item:hover { background: var(--bg-hover); color: var(--text-main); }
+    .note-item.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+    .note-item-sub { font-size: 11px; color: var(--text-muted); }
+
+    .repo-viewer {
+      overflow-y: auto;
+      padding: 24px 28px;
+      max-width: 920px;
+    }
+    .md-body h1 { font-size: 22px; margin: 0 0 12px; }
+    .md-body h2 { font-size: 17px; margin: 20px 0 8px; border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+    .md-body h3 { font-size: 15px; margin: 14px 0 6px; }
+    .md-body ul { padding-left: 20px; margin: 6px 0; }
+    .md-body li { margin-bottom: 4px; }
+    .md-body p { margin: 8px 0; }
+    .md-body code {
+      font-family: var(--font-mono);
+      background: var(--bg-muted);
+      padding: 2px 5px;
+      border-radius: 4px;
+      font-size: 12.5px;
+    }
+    .md-body blockquote {
+      border-left: 3px solid var(--accent);
+      margin: 10px 0;
+      padding: 4px 12px;
+      color: var(--text-sub);
+      background: var(--bg-muted);
+      border-radius: 0 6px 6px 0;
+    }
+
+    /* Graph View */
+    .graph-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .graph-stage {
+      position: relative;
+      flex: 1;
+      overflow: hidden;
+      background: var(--bg-app);
+    }
+    #graphCanvas { width: 100%; height: 100%; display: block; cursor: grab; }
+    #graphCanvas:active { cursor: grabbing; }
+    .graph-legend {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 11.5px;
+      color: var(--text-sub);
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow);
+    }
+    .graph-inspector {
+      position: absolute;
+      right: 16px;
+      top: 16px;
+      width: 280px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+      display: none;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--text-main);
+      color: var(--bg-app);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 500;
+      z-index: 100;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s;
+      pointer-events: none;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    .list-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 9px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+    }
+    .list-row:last-child { border-bottom: none; }
+    .list-row:hover { background: var(--bg-hover); }
+
+    @media (max-width: 900px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+      .repo-layout { grid-template-columns: 1fr; }
+      .repo-tree { max-height: 220px; border-right: none; border-bottom: 1px solid var(--border); }
+      .sidebar {
+        position: fixed; left: 0; top: 0; bottom: 0;
+        transform: translateX(-100%);
+      }
+      .sidebar.open { transform: translateX(0); }
+      .menu-toggle { display: inline-flex; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div>
+        <div class="brand">
+          <div class="brand-title">
+            <span>🧬 Health OS</span>
+            <span class="brand-badge">V2</span>
+          </div>
+          <div class="brand-sub">Personal Health Knowledge Repository</div>
+        </div>
+        <nav class="nav-list" id="navList">
+          <button class="nav-btn active" data-view="dashboard"><span class="nav-left">🏠 Dashboard</span></button>
+          <button class="nav-btn" data-view="inbox"><span class="nav-left">📥 Health Inbox</span><span class="nav-count">Smart Paste</span></button>
+          <button class="nav-btn" data-view="repository"><span class="nav-left">📚 Knowledge Repo</span><span class="nav-count" id="navNoteCount">0</span></button>
+          <button class="nav-btn" data-view="graph"><span class="nav-left">🕸 Knowledge Graph</span><span class="nav-count" id="navEdgeCount">0</span></button>
+          <button class="nav-btn" data-view="journal"><span class="nav-left">📝 Daily Journal</span><span class="nav-count" id="navJournalCount">0</span></button>
+          <button class="nav-btn" data-view="search"><span class="nav-left">🔍 Search</span></button>
+          <button class="nav-btn" data-view="review"><span class="nav-left">🔄 Review</span></button>
+          <button class="nav-btn" data-view="settings"><span class="nav-left">⚙ Settings & Backup</span></button>
+        </nav>
+      </div>
+      <div class="sidebar-footer">
+        <div class="vault-status">
+          <span class="dot" id="storageDot"></span>
+          <span id="storageLabel">Local Vault (IndexedDB)</span>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm" style="flex:1; justify-content:center;" id="btnQuickExportZip">📦 匯出 .zip</button>
+          <button class="btn btn-sm" id="btnToggleTheme" title="切換深色/淺色">🌗</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="menu-toggle" id="btnMenuToggle">☰</button>
+          <div class="page-title" id="pageTitle">Dashboard</div>
+        </div>
+        <div class="topbar-actions">
+          <button class="btn btn-sm" id="btnQuickSearch">🔍 搜尋</button>
+          <button class="btn btn-primary btn-sm" id="btnQuickInbox">＋ Smart Paste</button>
+        </div>
+      </header>
+      <main class="content" id="mainContent"></main>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <input type="file" id="importFilesInput" multiple accept=".md,.markdown,.txt,.json" style="display:none" />
+
+<script>
+(() => {
+  'use strict';
+
+  const CATEGORIES = [
+    'Dental Health',
+    'Nutrition',
+    'Exercise',
+    'Sleep',
+    'Cognitive Health',
+    'Mental Health',
+    'Preventive Medicine',
+    'Medical Knowledge',
+    'Personal Records',
+    'Learning Notes',
+    'Daily Journal'
+  ];
+
+  const COPILOT_PROMPT = `幫我將以上結論整理成 Health OS 專用嘅 Markdown（含 YAML frontmatter：category、tags、related（用 [[概念]] 格式）），分「結論」、「關鍵重點」同「行動建議」三段，放喺同一個 Code Block 入面方便我複製。`;
+
+  // ---------- Utilities ----------
+  const $ = (sel, root = document) => root.querySelector(sel);
+  const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
+
+  function showToast(msg) {
+    const el = $('#toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(showToast._t);
+    showToast._t = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function escapeHtml(str = '') {
+    return str.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function todayStr(offsetDays = 0) {
+    const d = new Date();
+    d.setDate(d.getDate() + offsetDays);
+    return d.toISOString().slice(0, 10);
+  }
+
+  function sanitizeFilename(name) {
+    return (name || 'Untitled')
+      .replace(/[\\/:*?"<>|]/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 80) || 'Untitled';
+  }
+
+  // ---------- Markdown + YAML Parser & Serializer ----------
+  function parseMarkdownNote(path, rawText, updatedAt = new Date().toISOString()) {
+    const normalized = (rawText || '').replace(/\r\n/g, '\n');
+    let frontmatter = {};
+    let body = normalized;
+
+    const fmMatch = normalized.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
+    if (fmMatch) {
+      const yamlLines = fmMatch[1].split('\n');
+      body = fmMatch[2];
+      let currentKey = null;
+      for (const line of yamlLines) {
+        if (/^\s*-\s+(.+)$/.test(line) && currentKey) {
+          const val = line.replace(/^\s*-\s+/, '').trim().replace(/^["']|["']$/g, '');
+          if (!Array.isArray(frontmatter[currentKey])) frontmatter[currentKey] = [];
+          frontmatter[currentKey].push(val);
+        } else if (/^([a-zA-Z0-9_]+)\s*:\s*(.*)$/.test(line)) {
+          const [, k, rawV] = line.match(/^([a-zA-Z0-9_]+)\s*:\s*(.*)$/);
+          currentKey = k;
+          const v = rawV.trim();
+          if (v === '') {
+            frontmatter[k] = [];
+          } else if (v.startsWith('[') && v.endsWith(']')) {
+            frontmatter[k] = v.slice(1, -1).split(',').map(s => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+          } else if (/^-?\d+(\.\d+)?$/.test(v)) {
+            frontmatter[k] = Number(v);
+          } else {
+            frontmatter[k] = v.replace(/^["']|["']$/g, '');
+          }
+        }
+      }
+    }
+
+    const parts = path.split('/');
+    const filename = parts[parts.length - 1];
+    const folder = parts.length > 1 ? parts[0] : (frontmatter.category || 'Learning Notes');
+    const h1Match = body.match(/^#\s+(.+)$/m);
+    const title = frontmatter.title || (h1Match ? h1Match[1].trim() : filename.replace(/\.md$/i, ''));
+    const category = frontmatter.category || (CATEGORIES.includes(folder) ? folder : 'Learning Notes');
+
+    // Collect tags from YAML + inline #tags
+    const tagsSet = new Set();
+    if (Array.isArray(frontmatter.tags)) {
+      frontmatter.tags.forEach(t => tagsSet.add(String(t).replace(/^#/, '').trim()));
+    } else if (typeof frontmatter.tags === 'string' && frontmatter.tags) {
+      frontmatter.tags.split(',').forEach(t => tagsSet.add(t.replace(/^#/, '').trim()));
+    }
+    const inlineTags = body.match(/(?:^|\s)#([A-Za-z0-9_\u4e00-\u9fff-]+)/g) || [];
+    inlineTags.forEach(t => tagsSet.add(t.trim().replace(/^#/, '')));
+
+    // Collect WikiLinks from YAML related + body [[...]]
+    const wikiSet = new Set();
+    if (Array.isArray(frontmatter.related)) {
+      frontmatter.related.forEach(r => {
+        const clean = String(r).replace(/^\[\[|\]\]$/g, '').trim();
+        if (clean) wikiSet.add(clean);
+      });
+    }
+    const bodyWikis = body.match(/\[\[([^\]]+)\]\]/g) || [];
+    bodyWikis.forEach(w => wikiSet.add(w.slice(2, -2).trim()));
+
+    const isJournal = category === 'Daily Journal' || folder === 'Daily Journal';
+    const journalMetrics = isJournal ? {
+      date: frontmatter.date || filename.replace(/\.md$/i, ''),
+      sleep: Number(frontmatter.sleep) || 0,
+      energy: Number(frontmatter.energy) || 0,
+      mood: Number(frontmatter.mood) || 0,
+      exercise: Number(frontmatter.exercise) || 0,
+      weight: Number(frontmatter.weight) || 0
+    } : null;
+
+    return {
+      id: path,
+      path,
+      folder,
+      filename,
+      title,
+      category,
+      tags: Array.from(tagsSet).filter(Boolean),
+      wikilinks: Array.from(wikiSet).filter(Boolean),
+      frontmatter,
+      body: body.trim(),
+      raw: normalized,
+      updatedAt: frontmatter.updated || frontmatter.date || updatedAt,
+      isJournal,
+      journalMetrics
+    };
+  }
+
+  function serializeMarkdownNote({ title, category, tags = [], related = [], body, extraYaml = {} }) {
+    const cleanTags = tags.map(t => t.replace(/^#/, '').trim()).filter(Boolean);
+    const cleanRel = related.map(r => r.replace(/^\[\[|\]\]$/g, '').trim()).filter(Boolean);
+    const lines = ['---'];
+    if (title) lines.push(`title: "${title.replace(/"/g, '\\"')}"`);
+    lines.push(`category: ${category || 'Learning Notes'}`);
+    lines.push(`updated: ${todayStr()}`);
+    if (cleanTags.length) {
+      lines.push('tags:');
+      cleanTags.forEach(t => lines.push(`  - ${t}`));
+    }
+    if (cleanRel.length) {
+      lines.push('related:');
+      cleanRel.forEach(r => lines.push(`  - "[[${r}]]"`));
+    }
+    Object.entries(extraYaml).forEach(([k, v]) => {
+      if (v !== undefined && v !== null && v !== '') lines.push(`${k}: ${v}`);
+    });
+    lines.push('---', '');
+    const trimmedBody = (body || '').trim();
+    if (!/^#\s+/.test(trimmedBody) && title) {
+      lines.push(`# ${title}`, '');
+    }
+    if (trimmedBody) lines.push(trimmedBody);
+    return lines.join('\n') + '\n';
+  }
+
+  // ---------- Smart Paste Parser (Zero-API) ----------
+  function smartParseInput(input) {
+    const text = (input || '').replace(/\r\n/g, '\n').trim();
+    if (!text) return null;
+
+    // Case 1: Already has YAML frontmatter
+    if (/^---\n[\s\S]*?\n---/.test(text)) {
+      const parsed = parseMarkdownNote('Temp/Draft.md', text);
+      const folder = CATEGORIES.includes(parsed.category) ? parsed.category : 'Learning Notes';
+      const path = `${folder}/${sanitizeFilename(parsed.title)}.md`;
+      return {
+        ...parsed,
+        path,
+        folder,
+        raw: text
+      };
+    }
+
+    // Case 2: Key-Value structured text (Category:, Question:, Conclusion:, Key Points:, Action:, Tags:, Related:)
+    const lines = text.split('\n');
+    let category = 'Learning Notes';
+    let title = '';
+    let tags = [];
+    let related = [];
+    let sections = { conclusion: [], keyPoints: [], action: [], extra: [] };
+    let mode = 'extra';
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (/^(category|分類)\s*[:：]\s*(.+)$/i.test(line)) {
+        const val = line.replace(/^(category|分類)\s*[:：]\s*/i, '').trim();
+        const match = CATEGORIES.find(c => c.toLowerCase() === val.toLowerCase());
+        category = match || val || 'Learning Notes';
+      } else if (/^(question|title|問題|主題|標題)\s*[:：]\s*(.*)$/i.test(line)) {
+        const val = line.replace(/^(question|title|問題|主題|標題)\s*[:：]\s*/i, '').trim();
+        if (val) title = val;
+        mode = 'title';
+      } else if (/^(tags|標籤)\s*[:：]\s*(.*)$/i.test(line)) {
+        const val = line.replace(/^(tags|標籤)\s*[:：]\s*/i, '').trim();
+        tags.push(...val.split(/[,，\s]+/).map(s => s.replace(/^#/, '').trim()).filter(Boolean));
+        mode = 'tags';
+      } else if (/^(related|關聯|相關)\s*[:：]\s*(.*)$/i.test(line)) {
+        const val = line.replace(/^(related|關聯|相關)\s*[:：]\s*/i, '').trim();
+        related.push(...val.split(/[,，]+/).map(s => s.replace(/^\[\[|\]\]$/g, '').trim()).filter(Boolean));
+        mode = 'related';
+      } else if (/^(conclusion|結論)\s*[:：]\s*(.*)$/i.test(line)) {
+        const val = line.replace(/^(conclusion|結論)\s*[:：]\s*/i, '').trim();
+        if (val) sections.conclusion.push(val);
+        mode = 'conclusion';
+      } else if (/^(key points?|重點|關鍵重點)\s*[:：]\s*(.*)$/i.test(line)) {
+        const val = line.replace(/^(key points?|重點|關鍵重點)\s*[:：]\s*/i, '').trim();
+        if (val) sections.keyPoints.push(val);
+        mode = 'keyPoints';
+      } else if (/^(action|actions|action points?|行動建議|待辦)\s*[:：]\s*(.*)$/i.test(line)) {
+        const val = line.replace(/^(action|actions|action points?|行動建議|待辦)\s*[:：]\s*/i, '').trim();
+        if (val) sections.action.push(val);
+        mode = 'action';
+      } else {
+        if (mode === 'title' && !title && line) {
+          title = line.replace(/^#\s*/, '');
+          mode = 'extra';
+        } else if (mode === 'conclusion' && line) {
+          sections.conclusion.push(rawLine);
+        } else if (mode === 'keyPoints' && line) {
+          sections.keyPoints.push(rawLine);
+        } else if (mode === 'action' && line) {
+          sections.action.push(rawLine);
+        } else if (line) {
+          sections.extra.push(rawLine);
+        }
+      }
+    }
+
+    if (!title) {
+      const h1 = text.match(/^#\s+(.+)$/m);
+      title = h1 ? h1[1].trim() : lines.find(l => l.trim())?.trim().replace(/^#+\s*/, '').slice(0, 60) || '未命名健康筆記';
+    }
+
+    // Extract inline hashtags and wikilinks anywhere
+    (text.match(/(?:^|\s)#([A-Za-z0-9_\u4e00-\u9fff-]+)/g) || []).forEach(t => {
+      const clean = t.trim().replace(/^#/, '');
+      if (!tags.includes(clean)) tags.push(clean);
+    });
+    (text.match(/\[\[([^\]]+)\]\]/g) || []).forEach(w => {
+      const clean = w.slice(2, -2).trim();
+      if (!related.includes(clean)) related.push(clean);
+    });
+
+    // Keyword hint fallback ONLY if category wasn't explicitly matched
+    if (category === 'Learning Notes') {
+      const lower = text.toLowerCase();
+      if (/智慧齒|牙|口腔|tooth|dental/.test(lower)) category = 'Dental Health';
+      else if (/睡|失眠|sleep|rem/.test(lower)) category = 'Sleep';
+      else if (/食|營養|隔夜|維他命|nutrition|diet/.test(lower)) category = 'Nutrition';
+      else if (/運動|重訓|跑步|exercise|cardio/.test(lower)) category = 'Exercise';
+      else if (/焦慮|壓力|人格|stress|mood|mental/.test(lower)) category = 'Mental Health';
+      else if (/記憶|智力|學習|flynn|cognitive/.test(lower)) category = 'Cognitive Health';
+    }
+
+    const bodyParts = [`# ${title}`];
+    if (sections.conclusion.length) bodyParts.push('', '## 結論', ...sections.conclusion);
+    if (sections.keyPoints.length) bodyParts.push('', '## 關鍵重點', ...sections.keyPoints);
+    if (sections.action.length) bodyParts.push('', '## 行動建議', ...sections.action);
+    if (sections.extra.length && !sections.conclusion.length && !sections.keyPoints.length) {
+      bodyParts.push('', ...sections.extra);
+    }
+    if (related.length) {
+      bodyParts.push('', '## 關聯概念', related.map(r => `- [[${r}]]`).join('\n'));
+    }
+
+    const folder = CATEGORIES.includes(category) ? category : 'Learning Notes';
+    const raw = serializeMarkdownNote({
+      title,
+      category: folder,
+      tags,
+      related,
+      body: bodyParts.join('\n')
+    });
+    const path = `${folder}/${sanitizeFilename(title)}.md`;
+    return parseMarkdownNote(path, raw);
+  }
+
+  // ---------- Simple Markdown HTML Renderer ----------
+  function renderMarkdownHtml(mdBody) {
+    const lines = (mdBody || '').split('\n');
+    let html = '';
+    let inList = false;
+
+    const formatInline = (str) => {
+      let s = escapeHtml(str);
+      s = s.replace(/`([^`]+)`/g, '<code>$1</code>');
+      s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      s = s.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      s = s.replace(/\[\[([^\]]+)\]\]/g, (_, target) => {
+        const exists = State.notes.some(n => n.title.toLowerCase() === target.trim().toLowerCase());
+        return `<span class="wikilink ${exists ? '' : 'ghost'}" data-wiki="${escapeHtml(target.trim())}">[[${escapeHtml(target.trim())}]]</span>`;
+      });
+      s = s.replace(/(^|\s)#([A-Za-z0-9_\u4e00-\u9fff-]+)/g, '$1<span class="tag" data-tag="$2">#$2</span>');
+      return s;
+    };
+
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (/^[-*]\s+/.test(line)) {
+        if (!inList) { html += '<ul>'; inList = true; }
+        html += `<li>${formatInline(line.replace(/^[-*]\s+/, ''))}</li>`;
+      } else {
+        if (inList) { html += '</ul>'; inList = false; }
+        if (!line) continue;
+        if (line.startsWith('### ')) html += `<h3>${formatInline(line.slice(4))}</h3>`;
+        else if (line.startsWith('## ')) html += `<h2>${formatInline(line.slice(3))}</h2>`;
+        else if (line.startsWith('# ')) html += `<h1>${formatInline(line.slice(2))}</h1>`;
+        else if (line.startsWith('> ')) html += `<blockquote>${formatInline(line.slice(2))}</blockquote>`;
+        else html += `<p>${formatInline(line)}</p>`;
+      }
+    }
+    if (inList) html += '</ul>';
+    return html;
+  }
+
+  // ---------- IndexedDB + Optional Folder Sync ----------
+  const DB = {
+    db: null,
+    init() {
+      return new Promise((resolve, reject) => {
+        const req = indexedDB.open('HealthOS_V2_Vault', 1);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('notes')) {
+            db.createObjectStore('notes', { keyPath: 'path' });
+          }
+          if (!db.objectStoreNames.contains('meta')) {
+            db.createObjectStore('meta', { keyPath: 'key' });
+          }
+        };
+        req.onsuccess = () => { this.db = req.result; resolve(); };
+        req.onerror = () => reject(req.error);
+      });
+    },
+    getAllNotes() {
+      return new Promise((resolve, reject) => {
+        const tx = this.db.transaction('notes', 'readonly');
+        const req = tx.objectStore('notes').getAll();
+        req.onsuccess = () => resolve(req.result || []);
+        req.onerror = () => reject(req.error);
+      });
+    },
+    putNote(record) {
+      return new Promise((resolve, reject) => {
+        const tx = this.db.transaction('notes', 'readwrite');
+        tx.objectStore('notes').put(record);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    },
+    deleteNote(path) {
+      return new Promise((resolve, reject) => {
+        const tx = this.db.transaction('notes', 'readwrite');
+        tx.objectStore('notes').delete(path);
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    },
+    clearNotes() {
+      return new Promise((resolve, reject) => {
+        const tx = this.db.transaction('notes', 'readwrite');
+        tx.objectStore('notes').clear();
+        tx.oncomplete = resolve;
+        tx.onerror = () => reject(tx.error);
+      });
+    },
+    getMeta(key) {
+      return new Promise((resolve) => {
+        const tx = this.db.transaction('meta', 'readonly');
+        const req = tx.objectStore('meta').get(key);
+        req.onsuccess = () => resolve(req.result ? req.result.value : null);
+        req.onerror = () => resolve(null);
+      });
+    },
+    setMeta(key, value) {
+      return new Promise((resolve) => {
+        const tx = this.db.transaction('meta', 'readwrite');
+        tx.objectStore('meta').put({ key, value });
+        tx.oncomplete = resolve;
+      });
+    }
+  };
+
+  const FolderSync = {
+    dirHandle: null,
+    isSupported() {
+      return typeof window.showDirectoryPicker === 'function' && window.self === window.top;
+    },
+    async connect() {
+      if (typeof window.showDirectoryPicker !== 'function') {
+        throw new Error('目前瀏覽器不支援 File System Access API，系統已自動使用 IndexedDB + .zip 匯出保障資料。');
+      }
+      try {
+        this.dirHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+        $('#storageDot').classList.add('synced');
+        $('#storageLabel').textContent = `已連結資料夾：${this.dirHandle.name}`;
+        for (const note of State.notes) {
+          await this.writeFile(note.path, note.raw);
+        }
+        showToast(`已同步 ${State.notes.length} 份 Markdown 到「${this.dirHandle.name}」`);
+      } catch (err) {
+        if (err.name === 'SecurityError') {
+          throw new Error('瀏覽器安全限制（例如 iframe 預覽環境）不允許開啟資料夾選擇器。請於本地開啟 HTML 檔，或使用一鍵 .zip 匯出。');
+        }
+        if (err.name !== 'AbortError') throw err;
+      }
+    },
+    async writeFile(path, content) {
+      if (!this.dirHandle) return;
+      try {
+        const parts = path.split('/');
+        let curr = this.dirHandle;
+        for (let i = 0; i < parts.length - 1; i++) {
+          curr = await curr.getDirectoryHandle(parts[i], { create: true });
+        }
+        const fileHandle = await curr.getFileHandle(parts[parts.length - 1], { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(content);
+        await writable.close();
+      } catch (e) {
+        console.warn('Folder sync write skipped:', e);
+      }
+    }
+  };
+
+  // ---------- Pure JS UTF-8 ZIP Builder (Zero CDN Dependency) ----------
+  const CRC_TABLE = (() => {
+    const t = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+      let c = i;
+      for (let k = 0; k < 8; k++) c = (c & 1) ? (0xedb88320 ^ (c >>> 1)) : (c >>> 1);
+      t[i] = c >>> 0;
+    }
+    return t;
+  })();
+
+  function crc32(bytes) {
+    let c = 0xffffffff;
+    for (let i = 0; i < bytes.length; i++) c = CRC_TABLE[(c ^ bytes[i]) & 0xff] ^ (c >>> 8);
+    return (c ^ 0xffffffff) >>> 0;
+  }
+
+  function createZipBlob(files) {
+    const enc = new TextEncoder();
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    for (const file of files) {
+      const nameBytes = enc.encode(file.path);
+      const dataBytes = enc.encode(file.content);
+      const crc = crc32(dataBytes);
+
+      const lh = new DataView(new ArrayBuffer(30 + nameBytes.length));
+      lh.setUint32(0, 0x04034b50, true);
+      lh.setUint16(4, 20, true);
+      lh.setUint16(6, 0x0800, true); // UTF-8
+      lh.setUint16(8, 0, true);      // store
+      lh.setUint16(10, 0, true);
+      lh.setUint16(12, 0, true);
+      lh.setUint32(14, crc, true);
+      lh.setUint32(18, dataBytes.length, true);
+      lh.setUint32(22, dataBytes.length, true);
+      lh.setUint16(26, nameBytes.length, true);
+      lh.setUint16(28, 0, true);
+      new Uint8Array(lh.buffer, 30).set(nameBytes);
+
+      localParts.push(lh.buffer, dataBytes);
+
+      const cd = new DataView(new ArrayBuffer(46 + nameBytes.length));
+      cd.setUint32(0, 0x02014b50, true);
+      cd.setUint16(4, 20, true);
+      cd.setUint16(6, 20, true);
+      cd.setUint16(8, 0x0800, true);
+      cd.setUint16(10, 0, true);
+      cd.setUint16(12, 0, true);
+      cd.setUint16(14, 0, true);
+      cd.setUint32(16, crc, true);
+      cd.setUint32(20, dataBytes.length, true);
+      cd.setUint32(24, dataBytes.length, true);
+      cd.setUint16(28, nameBytes.length, true);
+      cd.setUint16(30, 0, true);
+      cd.setUint16(32, 0, true);
+      cd.setUint16(34, 0, true);
+      cd.setUint16(36, 0, true);
+      cd.setUint32(38, 0, true);
+      cd.setUint32(42, offset, true);
+      new Uint8Array(cd.buffer, 46).set(nameBytes);
+
+      centralParts.push(cd.buffer);
+      offset += 30 + nameBytes.length + dataBytes.length;
+    }
+
+    const centralSize = centralParts.reduce((s, b) => s + b.byteLength, 0);
+    const eocd = new DataView(new ArrayBuffer(22));
+    eocd.setUint32(0, 0x06054b50, true);
+    eocd.setUint16(4, 0, true);
+    eocd.setUint16(6, 0, true);
+    eocd.setUint16(8, files.length, true);
+    eocd.setUint16(10, files.length, true);
+    eocd.setUint32(12, centralSize, true);
+    eocd.setUint32(16, offset, true);
+    eocd.setUint16(20, 0, true);
+
+    return new Blob([...localParts, ...centralParts, eocd.buffer], { type: 'application/zip' });
+  }
+
+  // ---------- Sample Seed Data ----------
+  function getSeedNotes() {
+    const samples = [
+      {
+        path: 'Dental Health/智慧齒是否一定要剝.md',
+        raw: `---
+title: "智慧齒是否一定要剝"
+category: Dental Health
+updated: ${todayStr(-2)}
+tags:
+  - WisdomTeeth
+  - DentalHealth
+  - Prevention
+related:
+  - "[[口腔發炎與全身健康]]"
+  - "[[預防醫學檢查清單]]"
+---
+
+# 智慧齒是否一定要剝
+
+## 結論
+不一定需要剝除，核心取決於有冇阻生、反覆發炎或影響鄰近大牙。
+
+## 關鍵重點
+- **完全正常萌出且可清潔**：可保留並定期觀察。
+- **阻生或斜生**：容易藏食物殘渣，引發冠周炎及鄰牙蛀牙。
+- **無症狀但有囊腫風險**：需由牙醫配合 X 光評估。
+
+## 行動建議
+- 預約牙醫拍攝全景 OPG X 光檢查牙腳與神經線距離。
+- 建立每半年一次洗牙及檢查習慣，關聯 [[口腔發炎與全身健康]]。
+`
+      },
+      {
+        path: 'Dental Health/口腔發炎與全身健康.md',
+        raw: `---
+title: "口腔發炎與全身健康"
+category: Dental Health
+updated: ${todayStr(-4)}
+tags:
+  - Inflammation
+  - DentalHealth
+  - Prevention
+related:
+  - "[[智慧齒是否一定要剝]]"
+  - "[[神經質人格與慢性壓力]]"
+---
+
+# 口腔發炎與全身健康
+
+## 結論
+慢性牙周發炎唔止影響牙齒，亦同心血管及全身慢性發炎指標有關。
+
+## 關鍵重點
+- 牙齦出血係早期發炎警號，並非「熱氣」咁簡單。
+- 牙線與水牙線對清除牙縫菌斑比單靠刷牙更關鍵。
+- 長期壓力亦會削弱口腔黏膜修復能力，見 [[神經質人格與慢性壓力]]。
+
+## 行動建議
+- 每晚睡前固定使用牙線清潔一次。
+`
+      },
+      {
+        path: 'Sleep/睡眠與記憶力鞏固.md',
+        raw: `---
+title: "睡眠與記憶力鞏固"
+category: Sleep
+updated: ${todayStr(-1)}
+tags:
+  - Sleep
+  - Memory
+  - Learning
+  - Cognition
+related:
+  - "[[神經質人格與慢性壓力]]"
+  - "[[Flynn Effect 與認知刺激]]"
+---
+
+# 睡眠與記憶力鞏固
+
+## 結論
+深層睡眠負責鞏固陳述性記憶，REM 睡眠則整合情緒記憶與跨概念聯想力。
+
+## 關鍵重點
+- 睡眠不足 6 小時會顯著降低海馬體編碼新知識的能力。
+- 固定起床時間比補眠更有效穩定晝夜節律。
+- 壓力過高會壓縮深睡比例，參考 [[神經質人格與慢性壓力]]。
+
+## 行動建議
+- 睡前 60 分鐘減少高刺激螢幕資訊，保留穩定 7 至 7.5 小時睡眠。
+`
+      },
+      {
+        path: 'Mental Health/神經質人格與慢性壓力.md',
+        raw: `---
+title: "神經質人格與慢性壓力"
+category: Mental Health
+updated: ${todayStr(-3)}
+tags:
+  - Personality
+  - Stress
+  - Sleep
+  - Prevention
+related:
+  - "[[睡眠與記憶力鞏固]]"
+  - "[[口腔發炎與全身健康]]"
+---
+
+# 神經質人格與慢性壓力
+
+## 結論
+高敏感或偏焦慮傾向較易觸發長期壓力反應，間接影響睡眠品質與免疫修復。
+
+## 關鍵重點
+- 認識自己對不確定性的壓力反應模式，本身就能降低情緒內耗。
+- 建立可預期嘅日常節奏（睡眠、運動、記錄）有助降低皮質醇波動。
+- 壓力與睡覺質素形成雙向循環，連結 [[睡眠與記憶力鞏固]]。
+
+## 行動建議
+- 當出現持續過度擔憂時，用文字將問題轉化為具體可驗證步驟。
+`
+      },
+      {
+        path: 'Nutrition/隔夜餸與亞硝酸鹽風險.md',
+        raw: `---
+title: "隔夜餸與亞硝酸鹽風險"
+category: Nutrition
+updated: ${todayStr(-5)}
+tags:
+  - FoodSafety
+  - Nutrition
+  - Prevention
+related:
+  - "[[預防醫學檢查清單]]"
+---
+
+# 隔夜餸與亞硝酸鹽風險
+
+## 結論
+隔夜餸本身唔會直接致癌，真正決定風險嘅係細菌滋生同冷藏保存方式。
+
+## 關鍵重點
+- 煮熟後應盡快分裝並放入 4°C 以下雪櫃，唔好喺室溫放超過 2 小時。
+- 綠葉蔬菜反覆翻熱亞硝酸鹽相對較高，建議即餐食完；肉類同根莖類較適合帶飯。
+- 食用前必須徹底翻熱至中心溫度超過 75°C。
+
+## 行動建議
+- 帶飯優先選擇瓜果、根莖類與高蛋白肉類，避免綠葉菜隔夜翻熱。
+`
+      },
+      {
+        path: 'Cognitive Health/Flynn Effect 與認知刺激.md',
+        raw: `---
+title: "Flynn Effect 與認知刺激"
+category: Cognitive Health
+updated: ${todayStr(-6)}
+tags:
+  - Intelligence
+  - Learning
+  - Cognition
+related:
+  - "[[睡眠與記憶力鞏固]]"
+---
+
+# Flynn Effect 與認知刺激
+
+## 結論
+弗林效應顯示環境、營養、教育與抽象思考訓練能顯著推動群體平均認知表現。
+
+## 關鍵重點
+- 終身學習同跨領域概念連結（Knowledge Mapping）係維持大腦可塑性嘅關鍵。
+- 良好 [[睡眠與記憶力鞏固]] 係所有學習投資嘅放大器。
+
+## 行動建議
+- 保持每週一次知識回顧，將零散學習串聯成圖譜。
+`
+      },
+      // Sample Daily Journal .md files
+      {
+        path: `Daily Journal/${todayStr(-4)}.md`,
+        raw: `---\ntitle: "${todayStr(-4)}"\ncategory: Daily Journal\ndate: ${todayStr(-4)}\nsleep: 6.5\nenergy: 6\nmood: 7\nexercise: 20\nweight: 68.4\ntags:\n  - Journal\n---\n\n# ${todayStr(-4)}\n\n夜訓略少，下午專注力一般，散步 20 分鐘。\n`
+      },
+      {
+        path: `Daily Journal/${todayStr(-3)}.md`,
+        raw: `---\ntitle: "${todayStr(-3)}"\ncategory: Daily Journal\ndate: ${todayStr(-3)}\nsleep: 7.2\nenergy: 7\nmood: 8\nexercise: 40\nweight: 68.2\ntags:\n  - Journal\n---\n\n# ${todayStr(-3)}\n\n狀態平穩，晚上少睇手機，入睡更快。\n`
+      },
+      {
+        path: `Daily Journal/${todayStr(-2)}.md`,
+        raw: `---\ntitle: "${todayStr(-2)}"\ncategory: Daily Journal\ndate: ${todayStr(-2)}\nsleep: 7.5\nenergy: 8\nmood: 8\nexercise: 45\nweight: 68.1\ntags:\n  - Journal\n---\n\n# ${todayStr(-2)}\n\n完成力量訓練，整體精力充沛。\n`
+      },
+      {
+        path: `Daily Journal/${todayStr(-1)}.md`,
+        raw: `---\ntitle: "${todayStr(-1)}"\ncategory: Daily Journal\ndate: ${todayStr(-1)}\nsleep: 6.8\nenergy: 7\nmood: 7\nexercise: 0\nweight: 68.0\ntags:\n  - Journal\n---\n\n# ${todayStr(-1)}\n\n工作較忙無做運動，肩頸少少緊。\n`
+      },
+      {
+        path: `Daily Journal/${todayStr(0)}.md`,
+        raw: `---\ntitle: "${todayStr(0)}"\ncategory: Daily Journal\ndate: ${todayStr(0)}\nsleep: 7.6\nenergy: 8\nmood: 9\nexercise: 35\nweight: 67.9\ntags:\n  - Journal\n---\n\n# ${todayStr(0)}\n\n整理 Health OS 架構，睡眠質素良好，精神集中。\n`
+      }
+    ];
+    return samples.map(s => parseMarkdownNote(s.path, s.raw));
+  }
+
+  // ---------- App State ----------
+  const State = {
+    view: 'dashboard',
+    notes: [],
+    selectedPath: null,
+    editMode: false,
+    searchQuery: '',
+    searchTag: '',
+    reviewPeriod: 'weekly',
+    graphFilterCategory: 'ALL',
+    graphShowTags: true,
+    graphShowCategories: true
+  };
+
+  // ---------- Graph Builder ----------
+  function buildGraphData(notes, opts = {}) {
+    const knowledgeNotes = notes.filter(n => !n.isJournal);
+    const filtered = opts.category && opts.category !== 'ALL'
+      ? knowledgeNotes.filter(n => n.category === opts.category)
+      : knowledgeNotes;
+
+    const nodesMap = new Map();
+    const edges = [];
+    const edgeSet = new Set();
+
+    const addEdge = (source, target, type, label = '') => {
+      if (source === target) return;
+      const key = [source, target].sort().join('::') + '::' + type;
+      if (edgeSet.has(key)) return;
+      edgeSet.add(key);
+      edges.push({ source, target, type, label });
+    };
+
+    // Note nodes
+    for (const n of filtered) {
+      nodesMap.set(`note:${n.title}`, {
+        id: `note:${n.title}`,
+        label: n.title,
+        kind: 'note',
+        category: n.category,
+        path: n.path,
+        degree: 0
+      });
+    }
+
+    // Category hub nodes & edges
+    if (opts.showCategories !== false) {
+      for (const n of filtered) {
+        const catId = `cat:${n.category}`;
+        if (!nodesMap.has(catId)) {
+          nodesMap.set(catId, {
+            id: catId,
+            label: n.category,
+            kind: 'category',
+            category: n.category,
+            degree: 0
+          });
+        }
+        addEdge(catId, `note:${n.title}`, 'category', 'Category');
+      }
+    }
+
+    // WikiLink edges (including ghost nodes)
+    for (const n of filtered) {
+      for (const w of n.wikilinks) {
+        const targetNote = knowledgeNotes.find(x => x.title.toLowerCase() === w.toLowerCase());
+        const targetId = targetNote ? `note:${targetNote.title}` : `ghost:${w}`;
+        if (!nodesMap.has(targetId)) {
+          nodesMap.set(targetId, {
+            id: targetId,
+            label: targetNote ? targetNote.title : w,
+            kind: targetNote ? 'note' : 'ghost',
+            category: targetNote ? targetNote.category : n.category,
+            path: targetNote ? targetNote.path : null,
+            degree: 0
+          });
+        }
+        addEdge(`note:${n.title}`, targetId, 'wikilink', 'WikiLink');
+      }
+    }
+
+    // Shared Tag edges
+    if (opts.showTags !== false) {
+      for (let i = 0; i < filtered.length; i++) {
+        for (let j = i + 1; j < filtered.length; j++) {
+          const shared = filtered[i].tags.filter(t => filtered[j].tags.includes(t));
+          if (shared.length > 0) {
+            addEdge(`note:${filtered[i].title}`, `note:${filtered[j].title}`, 'tag', `#${shared[0]}`);
+          }
+        }
+      }
+    }
+
+    edges.forEach(e => {
+      const a = nodesMap.get(e.source);
+      const b = nodesMap.get(e.target);
+      if (a) a.degree++;
+      if (b) b.degree++;
+    });
+
+    return { nodes: Array.from(nodesMap.values()), edges };
+  }
+
+  // ---------- Persistence Operations ----------
+  async function reloadNotesFromDB() {
+    const records = await DB.getAllNotes();
+    State.notes = records
+      .map(r => parseMarkdownNote(r.path, r.raw, r.updatedAt))
+      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''));
+    updateSidebarCounts();
+  }
+
+  async function saveNote(noteObj, oldPath = null) {
+    if (oldPath && oldPath !== noteObj.path) {
+      await DB.deleteNote(oldPath);
+    }
+    await DB.putNote({ path: noteObj.path, raw: noteObj.raw, updatedAt: noteObj.updatedAt });
+    await FolderSync.writeFile(noteObj.path, noteObj.raw);
+    await reloadNotesFromDB();
+  }
+
+  async function removeNote(path) {
+    await DB.deleteNote(path);
+    await reloadNotesFromDB();
+  }
+
+  function updateSidebarCounts() {
+    const kCount = State.notes.filter(n => !n.isJournal).length;
+    const jCount = State.notes.filter(n => n.isJournal).length;
+    const g = buildGraphData(State.notes);
+    $('#navNoteCount').textContent = kCount;
+    $('#navJournalCount').textContent = jCount;
+    $('#navEdgeCount').textContent = g.edges.length;
+  }
+
+  function openNoteByTitleOrCreate(title, suggestedCategory = 'Learning Notes') {
+    const existing = State.notes.find(n => n.title.toLowerCase() === title.toLowerCase());
+    if (existing) {
+      State.selectedPath = existing.path;
+      State.editMode = false;
+      navigate('repository');
+      return;
+    }
+    const raw = serializeMarkdownNote({
+      title,
+      category: suggestedCategory,
+      tags: ['Draft'],
+      body: `## 結論\n待補充...\n\n## 關鍵重點\n- \n`
+    });
+    const newNote = parseMarkdownNote(`${suggestedCategory}/${sanitizeFilename(title)}.md`, raw);
+    saveNote(newNote).then(() => {
+      State.selectedPath = newNote.path;
+      State.editMode = true;
+      showToast(`已建立新筆記：${title}`);
+      navigate('repository');
+    });
+  }
+
+  // ---------- Export Helpers ----------
+  function downloadBlob(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function exportVaultAsZip() {
+    const files = State.notes.map(n => ({
+      path: `Health Vault/${n.path}`,
+      content: n.raw
+    }));
+    const blob = createZipBlob(files);
+    downloadBlob(blob, `Health-Vault-${todayStr()}.zip`);
+    showToast(`已匯出 ${files.length} 份 .md 到 Health-Vault-${todayStr()}.zip`);
+  }
+
+  function exportVaultAsJson() {
+    const payload = {
+      exportedAt: new Date().toISOString(),
+      version: 'HealthOS-V2',
+      notes: State.notes.map(n => ({ path: n.path, raw: n.raw, updatedAt: n.updatedAt }))
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    downloadBlob(blob, `Health-OS-Backup-${todayStr()}.json`);
+    showToast('已匯出 JSON 完整備份');
+  }
+
+  function exportJournalCsv() {
+    const journals = State.notes.filter(n => n.isJournal && n.journalMetrics)
+      .sort((a, b) => a.journalMetrics.date.localeCompare(b.journalMetrics.date));
+    const rows = [['date', 'sleep_hours', 'energy', 'mood', 'exercise_min', 'weight_kg']];
+    journals.forEach(j => {
+      const m = j.journalMetrics;
+      rows.push([m.date, m.sleep, m.energy, m.mood, m.exercise, m.weight]);
+    });
+    const csv = rows.map(r => r.join(',')).join('\n');
+    downloadBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), `Health-Journal-${todayStr()}.csv`);
+    showToast('已匯出 Journal CSV');
+  }
+
+  // ---------- Views ----------
+  function navigate(view) {
+    State.view = view;
+    $$('.nav-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
+    const titles = {
+      dashboard: 'Dashboard — 個人健康知識總覽',
+      inbox: 'Health Inbox — Smart Paste 快速收集箱',
+      repository: 'Knowledge Repository — Markdown 知識庫',
+      graph: 'Knowledge Graph — 知識關聯圖譜',
+      journal: 'Daily Journal — 每日健康日誌 (.md)',
+      search: 'Search — 全庫搜尋與標籤探索',
+      review: 'Review — 定期健康知識回顧',
+      settings: 'Settings & Backup — 儲存架構與備份'
+    };
+    $('#pageTitle').textContent = titles[view] || 'Health OS';
+    $('#sidebar').classList.remove('open');
+    renderCurrentView();
+  }
+
+  function renderCurrentView() {
+    const main = $('#mainContent');
+    main.classList.toggle('full-bleed', State.view === 'repository' || State.view === 'graph');
+
+    switch (State.view) {
+      case 'dashboard': renderDashboard(main); break;
+      case 'inbox': renderInbox(main); break;
+      case 'repository': renderRepository(main); break;
+      case 'graph': renderGraphView(main); break;
+      case 'journal': renderJournal(main); break;
+      case 'search': renderSearch(main); break;
+      case 'review': renderReview(main); break;
+      case 'settings': renderSettings(main); break;
+    }
+  }
+
+  // 1. Dashboard
+  function renderDashboard(main) {
+    const kNotes = State.notes.filter(n => !n.isJournal);
+    const journals = State.notes.filter(n => n.isJournal);
+    const graph = buildGraphData(State.notes);
+    const catCounts = {};
+    kNotes.forEach(n => catCounts[n.category] = (catCounts[n.category] || 0) + 1);
+    const topCats = Object.entries(catCounts).sort((a, b) => b[1] - a[1]);
+
+    const latestJ = journals[0]?.journalMetrics;
+    const avgSleep = journals.length
+      ? (journals.reduce((s, j) => s + (j.journalMetrics?.sleep || 0), 0) / journals.length).toFixed(1)
+      : '-';
+
+    main.innerHTML = `
+      <div class="grid grid-4" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="card-title">知識資產 (.md)</div>
+          <div class="stat-num">${kNotes.length}</div>
+          <div class="stat-sub">涵蓋 ${Object.keys(catCounts).length} 個健康領域</div>
+        </div>
+        <div class="card">
+          <div class="card-title">知識網絡連線</div>
+          <div class="stat-num">${graph.edges.length}</div>
+          <div class="stat-sub">${graph.nodes.filter(n => n.kind === 'ghost').length} 個待探索概念節點</div>
+        </div>
+        <div class="card">
+          <div class="card-title">健康日誌紀錄</div>
+          <div class="stat-num">${journals.length} 天</div>
+          <div class="stat-sub">平均睡眠：${avgSleep} 小時</div>
+        </div>
+        <div class="card">
+          <div class="card-title">今日狀態快照</div>
+          <div class="stat-num">${latestJ ? `${latestJ.energy}/10` : '未記錄'}</div>
+          <div class="stat-sub">${latestJ ? `睡眠 ${latestJ.sleep}h · 體重 ${latestJ.weight || '-'}kg` : '去 Daily Journal 記錄今日狀態'}</div>
+        </div>
+      </div>
+
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title">
+            <span>📚 最近累積的健康知識</span>
+            <button class="btn btn-sm" id="dashGoRepo">全部筆記 →</button>
+          </div>
+          ${kNotes.slice(0, 6).map(n => `
+            <div class="list-row" data-open-path="${escapeHtml(n.path)}">
+              <div>
+                <div style="font-weight:600;">${escapeHtml(n.title)}</div>
+                <div style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(n.category)} · ${n.tags.slice(0, 3).map(t => '#' + escapeHtml(t)).join(' ')}</div>
+              </div>
+              <span style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(n.updatedAt.slice(0, 10))}</span>
+            </div>
+          `).join('') || '<div style="color:var(--text-muted);">暫無筆記，去 Smart Paste 新增第一篇！</div>'}
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>🧭 知識領域分佈 & 行動建議</span>
+            <button class="btn btn-sm" id="dashGoGraph">打開圖譜 →</button>
+          </div>
+          <div style="display:flex; flex-direction:column; gap:10px; margin-bottom:16px;">
+            ${topCats.map(([cat, count]) => `
+              <div>
+                <div style="display:flex; justify-content:space-between; font-size:12.5px; margin-bottom:3px;">
+                  <span>${escapeHtml(cat)}</span>
+                  <span style="color:var(--text-muted);">${count} 篇</span>
+                </div>
+                <div style="height:7px; background:var(--bg-muted); border-radius:999px; overflow:hidden;">
+                  <div style="height:100%; width:${Math.min(100, Math.round((count / Math.max(1, kNotes.length)) * 100))}%; background:var(--accent);"></div>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div style="padding:12px; background:var(--bg-muted); border-radius:8px; font-size:12.5px;">
+            <strong>💡 週期回顧提醒：</strong>你目前有 <strong>${graph.nodes.filter(n => n.kind === 'ghost').length}</strong> 個被 <code>[[WikiLink]]</code> 引用但未建立的知識節點，去 Knowledge Graph 撳虛線節點即可一鍵補全！
+          </div>
+        </div>
+      </div>
+    `;
+
+    $('#dashGoRepo').onclick = () => navigate('repository');
+    $('#dashGoGraph').onclick = () => navigate('graph');
+    $$('[data-open-path]', main).forEach(el => {
+      el.onclick = () => {
+        State.selectedPath = el.dataset.openPath;
+        State.editMode = false;
+        navigate('repository');
+      };
+    });
+  }
+
+  // 2. Health Inbox (Smart Paste)
+  function renderInbox(main) {
+    const sampleKV = `Category: Preventive Medicine
+
+Question:
+幾歲開始應該做定期腸胃鏡或血液檢查？
+
+Conclusion:
+一般無高危家族史者可於 40-45 歲起評估首次篩查，基本血液與代謝指標則建議每 1-2 年追蹤。
+
+Key Points:
+- 空腹血糖、血脂與肝腎功能有助及早發現無症狀代謝變化
+- 有家族病史應提早 10 年與醫生討論篩查頻率
+- 結合 [[睡眠與記憶力鞏固]] 及 [[飲食安全]] 習慣作長期風險管理
+
+Action:
+建立個人年度體檢指標追蹤表
+
+Tags: Checkups, Screening, Prevention`;
+
+    main.innerHTML = `
+      <div class="card" style="margin-bottom:16px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+        <div>
+          <div style="font-weight:600;">⚡ Copilot 專用一鍵結尾咒語（零 API 自動化關鍵）</div>
+          <div style="font-size:12px; color:var(--text-sub); margin-top:2px;">問完 Copilot 後貼入呢句，再將輸出貼入左邊 Inbox，即自動拆解入庫並連線 Graph。</div>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-sm" id="btnCopyCopilotPrompt">📋 複製 Copilot 咒語</button>
+          <button class="btn btn-sm" id="btnLoadSamplePaste">✨ 載入範例</button>
+        </div>
+      </div>
+
+      <div class="grid grid-2" style="align-items:start;">
+        <div class="card">
+          <div class="card-title">📥 貼入筆記 / Copilot 輸出（支援 YAML 或純文字格式）</div>
+          <textarea id="inboxInput" class="mono" rows="18" placeholder="直接貼入 Copilot 輸出、YAML Markdown 或 Key-Value 格式（Category: / Question: / Conclusion: / Key Points: / Action:）..."></textarea>
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px;">
+            <span style="font-size:12px; color:var(--text-muted);">支援識別 #Tags 與 [[WikiLinks]]</span>
+            <button class="btn btn-primary" id="btnSaveParsed">💾 儲存成 .md 並更新圖譜</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>👁 即時解析預覽（Markdown Preview）</span>
+            <span class="tag accent" id="previewPathBadge">尚未輸入</span>
+          </div>
+          <div id="previewMeta" style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px;"></div>
+          <pre id="previewRaw" style="background:var(--bg-muted); padding:12px; border-radius:8px; font-family:var(--font-mono); font-size:12px; overflow:auto; max-height:360px; white-space:pre-wrap; margin:0;"></pre>
+        </div>
+      </div>
+    `;
+
+    const inputEl = $('#inboxInput');
+    let currentParsed = null;
+
+    const updatePreview = () => {
+      currentParsed = smartParseInput(inputEl.value);
+      if (!currentParsed) {
+        $('#previewPathBadge').textContent = '等待輸入';
+        $('#previewMeta').innerHTML = '';
+        $('#previewRaw').textContent = '左邊貼入任何內容後，會即時顯示標準化 YAML + Markdown 檔結構...';
+        return;
+      }
+      $('#previewPathBadge').textContent = currentParsed.path;
+      $('#previewMeta').innerHTML = [
+        `<span class="tag accent">📁 ${escapeHtml(currentParsed.category)}</span>`,
+        ...currentParsed.tags.map(t => `<span class="tag">#${escapeHtml(t)}</span>`),
+        ...currentParsed.wikilinks.map(w => `<span class="wikilink">[[${escapeHtml(w)}]]</span>`)
+      ].join('');
+      $('#previewRaw').textContent = currentParsed.raw;
+    };
+
+    inputEl.addEventListener('input', updatePreview);
+    updatePreview();
+
+    $('#btnLoadSamplePaste').onclick = () => {
+      inputEl.value = sampleKV;
+      updatePreview();
+    };
+    $('#btnCopyCopilotPrompt').onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(COPILOT_PROMPT);
+        showToast('已複製 Copilot 輸出咒語！');
+      } catch {
+        prompt('複製以下咒語：', COPILOT_PROMPT);
+      }
+    };
+    $('#btnSaveParsed').onclick = async () => {
+      if (!currentParsed) return showToast('請先輸入或貼上內容');
+      await saveNote(currentParsed);
+      State.selectedPath = currentParsed.path;
+      State.editMode = false;
+      showToast(`已儲存：${currentParsed.path}`);
+      navigate('repository');
+    };
+  }
+
+  // 3. Knowledge Repository
+  function renderRepository(main) {
+    const grouped = {};
+    CATEGORIES.forEach(c => grouped[c] = []);
+    State.notes.forEach(n => {
+      if (!grouped[n.folder]) grouped[n.folder] = [];
+      grouped[n.folder].push(n);
+    });
+
+    if (!State.selectedPath || !State.notes.some(n => n.path === State.selectedPath)) {
+      State.selectedPath = State.notes[0]?.path || null;
+    }
+    const active = State.notes.find(n => n.path === State.selectedPath);
+
+    main.innerHTML = `
+      <div class="repo-layout">
+        <div class="repo-tree">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-weight:700; font-size:12.5px;">Health Vault/</span>
+            <button class="btn btn-sm" id="btnNewBlankNote">＋ 新筆記</button>
+          </div>
+          ${Object.entries(grouped).filter(([, arr]) => arr.length > 0).map(([folder, arr]) => `
+            <div class="folder-group">
+              <div class="folder-head"><span>📂 ${escapeHtml(folder)}</span><span>${arr.length}</span></div>
+              ${arr.map(n => `
+                <div class="note-item ${n.path === State.selectedPath ? 'active' : ''}" data-path="${escapeHtml(n.path)}">
+                  <span>${escapeHtml(n.title)}</span>
+                  <span class="note-item-sub">${escapeHtml(n.filename)}</span>
+                </div>
+              `).join('')}
+            </div>
+          `).join('')}
+        </div>
+
+        <div class="repo-viewer" id="repoViewer">
+          ${active ? renderNoteDetail(active) : '<div style="color:var(--text-muted);">目前 Vault 為空，按左上角「＋ 新筆記」或去 Smart Paste 新增。</div>'}
+        </div>
+      </div>
+    `;
+
+    $$('.note-item', main).forEach(el => {
+      el.onclick = () => {
+        State.selectedPath = el.dataset.path;
+        State.editMode = false;
+        renderRepository(main);
+      };
+    });
+
+    $('#btnNewBlankNote').onclick = () => {
+      const title = prompt('輸入新筆記標題：');
+      if (title && title.trim()) openNoteByTitleOrCreate(title.trim());
+    };
+
+    if (active) bindNoteDetailEvents(active, main);
+  }
+
+  function renderNoteDetail(note) {
+    if (State.editMode) {
+      return `
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:8px; flex-wrap:wrap;">
+          <span style="font-family:var(--font-mono); font-size:12px; color:var(--text-muted);">${escapeHtml(note.path)}</span>
+          <div style="display:flex; gap:8px;">
+            <button class="btn btn-sm" id="btnCancelEdit">取消</button>
+            <button class="btn btn-primary btn-sm" id="btnSaveEdit">💾 儲存 Markdown</button>
+          </div>
+        </div>
+        <textarea id="rawEditor" class="mono" rows="24">${escapeHtml(note.raw)}</textarea>
+      `;
+    }
+
+    return `
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:14px; gap:12px; flex-wrap:wrap;">
+        <div>
+          <div style="font-family:var(--font-mono); font-size:11.5px; color:var(--text-muted); margin-bottom:6px;">Health Vault/${escapeHtml(note.path)}</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <span class="tag accent">📁 ${escapeHtml(note.category)}</span>
+            ${note.tags.map(t => `<span class="tag" data-tag="${escapeHtml(t)}">#${escapeHtml(t)}</span>`).join('')}
+          </div>
+        </div>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="btn btn-sm" id="btnEditNote">✏️ 編輯 .md</button>
+          <button class="btn btn-sm" id="btnDownloadSingleMd">⬇ 下載 .md</button>
+          <button class="btn btn-danger btn-sm" id="btnDeleteNote">🗑 刪除</button>
+        </div>
+      </div>
+
+      <div class="card md-body" id="mdRenderedBody">
+        ${renderMarkdownHtml(note.body)}
+      </div>
+
+      ${note.wikilinks.length ? `
+        <div style="margin-top:16px; font-size:12.5px; color:var(--text-sub);">
+          <strong>🔗 關聯概念：</strong>
+          ${note.wikilinks.map(w => {
+            const exists = State.notes.some(x => x.title.toLowerCase() === w.toLowerCase());
+            return `<span class="wikilink ${exists ? '' : 'ghost'}" data-wiki="${escapeHtml(w)}">[[${escapeHtml(w)}]]</span>`;
+          }).join(' ')}
+        </div>
+      ` : ''}
+    `;
+  }
+
+  function bindNoteDetailEvents(note, main) {
+    if (State.editMode) {
+      $('#btnCancelEdit').onclick = () => { State.editMode = false; renderRepository(main); };
+      $('#btnSaveEdit').onclick = async () => {
+        const raw = $('#rawEditor').value;
+        const parsed = parseMarkdownNote(note.path, raw);
+        const newFolder = CATEGORIES.includes(parsed.category) ? parsed.category : parsed.folder;
+        const newPath = note.isJournal ? note.path : `${newFolder}/${sanitizeFilename(parsed.title)}.md`;
+        const updated = parseMarkdownNote(newPath, raw);
+        await saveNote(updated, note.path);
+        State.selectedPath = updated.path;
+        State.editMode = false;
+        showToast('已更新 Markdown 筆記');
+        renderRepository(main);
+      };
+      return;
+    }
+
+    $('#btnEditNote').onclick = () => { State.editMode = true; renderRepository(main); };
+    $('#btnDownloadSingleMd').onclick = () => {
+      downloadBlob(new Blob([note.raw], { type: 'text/markdown;charset=utf-8' }), note.filename);
+    };
+    $('#btnDeleteNote').onclick = async () => {
+      if (!confirm(`確定刪除「${note.title}」？`)) return;
+      await removeNote(note.path);
+      State.selectedPath = null;
+      showToast('已刪除筆記');
+      renderRepository(main);
+    };
+
+    $$('[data-wiki]', main).forEach(el => {
+      el.onclick = () => openNoteByTitleOrCreate(el.dataset.wiki, note.category);
+    });
+    $$('[data-tag]', main).forEach(el => {
+      el.onclick = () => {
+        State.searchTag = el.dataset.tag;
+        State.searchQuery = '';
+        navigate('search');
+      };
+    });
+  }
+
+  // 4. Knowledge Graph (Interactive Canvas Force-Directed)
+  function renderGraphView(main) {
+    main.innerHTML = `
+      <div class="graph-toolbar">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <select id="graphCatFilter" style="width:auto; padding:5px 10px;">
+            <option value="ALL">全部健康領域</option>
+            ${CATEGORIES.filter(c => c !== 'Daily Journal').map(c => `<option value="${escapeHtml(c)}" ${State.graphFilterCategory === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+          </select>
+          <label style="display:flex; align-items:center; gap:5px; font-size:12.5px; cursor:pointer;">
+            <input type="checkbox" id="chkShowCats" ${State.graphShowCategories ? 'checked' : ''} style="width:auto;"> 顯示分類中心
+          </label>
+          <label style="display:flex; align-items:center; gap:5px; font-size:12.5px; cursor:pointer;">
+            <input type="checkbox" id="chkShowTags" ${State.graphShowTags ? 'checked' : ''} style="width:auto;"> 顯示共同標籤連線
+          </label>
+        </div>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-sm" id="btnZoomIn">＋</button>
+          <button class="btn btn-sm" id="btnZoomOut">－</button>
+          <button class="btn btn-sm" id="btnResetGraph">重置視角</button>
+        </div>
+      </div>
+
+      <div class="graph-stage" id="graphStage">
+        <canvas id="graphCanvas"></canvas>
+        <div class="graph-legend">
+          <span>🟢 健康領域</span>
+          <span>🔵 知識筆記 (.md)</span>
+          <span>⚪ 待建立概念 ([[WikiLink]])</span>
+          <span>💡 拖曳節點 / 滾輪縮放 / 點擊開啟</span>
+        </div>
+        <div class="graph-inspector" id="graphInspector"></div>
+      </div>
+    `;
+
+    $('#graphCatFilter').onchange = (e) => { State.graphFilterCategory = e.target.value; renderGraphView(main); };
+    $('#chkShowCats').onchange = (e) => { State.graphShowCategories = e.target.checked; renderGraphView(main); };
+    $('#chkShowTags').onchange = (e) => { State.graphShowTags = e.target.checked; renderGraphView(main); };
+
+    initGraphSimulation();
+  }
+
+  let graphAnimId = null;
+  function initGraphSimulation() {
+    if (graphAnimId) cancelAnimationFrame(graphAnimId);
+
+    const stage = $('#graphStage');
+    const canvas = $('#graphCanvas');
+    if (!stage || !canvas) return;
+    const ctx = canvas.getContext('2d');
+
+    const data = buildGraphData(State.notes, {
+      category: State.graphFilterCategory,
+      showCategories: State.graphShowCategories,
+      showTags: State.graphShowTags
+    });
+
+    const resize = () => {
+      const rect = stage.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = rect.width * dpr;
+      canvas.height = rect.height * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      return rect;
+    };
+    let rect = resize();
+    window.addEventListener('resize', () => { if ($('#graphCanvas')) rect = resize(); });
+
+    // Initialize positions in circle
+    const cx = rect.width / 2;
+    const cy = rect.height / 2;
+    data.nodes.forEach((n, i) => {
+      const angle = (i / Math.max(1, data.nodes.length)) * Math.PI * 2;
+      const rad = n.kind === 'category' ? 90 : 180;
+      n.x = cx + Math.cos(angle) * rad + (Math.random() - 0.5) * 30;
+      n.y = cy + Math.sin(angle) * rad + (Math.random() - 0.5) * 30;
+      n.vx = 0;
+      n.vy = 0;
+      n.radius = n.kind === 'category' ? 14 : (n.kind === 'ghost' ? 8 : Math.min(14, 7 + n.degree * 1.4));
+    });
+
+    const nodeById = new Map(data.nodes.map(n => [n.id, n]));
+    let cam = { x: 0, y: 0, scale: 1 };
+    let hovered = null;
+    let dragged = null;
+    let panning = false;
+    let lastMouse = { x: 0, y: 0 };
+    let movedDist = 0;
+
+    const toWorld = (sx, sy) => ({
+      x: (sx - rect.width / 2) / cam.scale + rect.width / 2 - cam.x,
+      y: (sy - rect.height / 2) / cam.scale + rect.height / 2 - cam.y
+    });
+
+    const findNodeAt = (wx, wy) => {
+      for (let i = data.nodes.length - 1; i >= 0; i--) {
+        const n = data.nodes[i];
+        const dx = wx - n.x, dy = wy - n.y;
+        if (dx * dx + dy * dy <= (n.radius + 6) * (n.radius + 6)) return n;
+      }
+      return null;
+    };
+
+    canvas.onmousedown = (e) => {
+      const r = canvas.getBoundingClientRect();
+      const sx = e.clientX - r.left, sy = e.clientY - r.top;
+      const w = toWorld(sx, sy);
+      const hit = findNodeAt(w.x, w.y);
+      lastMouse = { x: sx, y: sy };
+      movedDist = 0;
+      if (hit) { dragged = hit; } else { panning = true; }
+    };
+
+    canvas.onmousemove = (e) => {
+      const r = canvas.getBoundingClientRect();
+      const sx = e.clientX - r.left, sy = e.clientY - r.top;
+      const dx = sx - lastMouse.x, dy = sy - lastMouse.y;
+      movedDist += Math.hypot(dx, dy);
+      lastMouse = { x: sx, y: sy };
+
+      if (dragged) {
+        dragged.x += dx / cam.scale;
+        dragged.y += dy / cam.scale;
+        dragged.vx = 0; dragged.vy = 0;
+      } else if (panning) {
+        cam.x += dx / cam.scale;
+        cam.y += dy / cam.scale;
+      } else {
+        const w = toWorld(sx, sy);
+        hovered = findNodeAt(w.x, w.y);
+        canvas.style.cursor = hovered ? 'pointer' : 'grab';
+      }
+    };
+
+    window.addEventListener('mouseup', () => {
+      if (dragged && movedDist < 5) showGraphInspector(dragged);
+      dragged = null;
+      panning = false;
+    });
+
+    canvas.onwheel = (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      cam.scale = Math.max(0.35, Math.min(2.8, cam.scale * factor));
+    };
+
+    $('#btnZoomIn').onclick = () => { cam.scale = Math.min(2.8, cam.scale * 1.2); };
+    $('#btnZoomOut').onclick = () => { cam.scale = Math.max(0.35, cam.scale * 0.8); };
+    $('#btnResetGraph').onclick = () => { cam = { x: 0, y: 0, scale: 1 }; };
+
+    function showGraphInspector(node) {
+      const box = $('#graphInspector');
+      if (!box) return;
+      const connected = data.edges
+        .filter(e => e.source === node.id || e.target === node.id)
+        .map(e => nodeById.get(e.source === node.id ? e.target : e.source))
+        .filter(Boolean);
+
+      box.style.display = 'block';
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:start; gap:8px;">
+          <strong style="font-size:14px;">${escapeHtml(node.label)}</strong>
+          <button class="btn btn-sm" id="closeInspector" style="padding:2px 6px;">✕</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--text-muted); margin:4px 0 10px;">
+          ${node.kind === 'category' ? '健康領域中心' : node.kind === 'ghost' ? '未建立概念節點' : `領域：${escapeHtml(node.category)}`}
+          · ${connected.length} 條關聯
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:12px;">
+          ${connected.slice(0, 8).map(c => `<span class="tag">${escapeHtml(c.label)}</span>`).join('')}
+        </div>
+        ${node.kind === 'note' ? `<button class="btn btn-primary btn-sm" style="width:100%; justify-content:center;" id="btnInspectorOpen">📖 打開筆記</button>` : ''}
+        ${node.kind === 'ghost' ? `<button class="btn btn-primary btn-sm" style="width:100%; justify-content:center;" id="btnInspectorCreate">＋ 建立呢篇筆記</button>` : ''}
+      `;
+      $('#closeInspector').onclick = () => { box.style.display = 'none'; };
+      if ($('#btnInspectorOpen')) {
+        $('#btnInspectorOpen').onclick = () => {
+          State.selectedPath = node.path;
+          State.editMode = false;
+          navigate('repository');
+        };
+      }
+      if ($('#btnInspectorCreate')) {
+        $('#btnInspectorCreate').onclick = () => openNoteByTitleOrCreate(node.label, node.category);
+      }
+    }
+
+    function tick() {
+      if (!$('#graphCanvas')) return;
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+      // Physics step
+      const nodes = data.nodes;
+      for (let i = 0; i < nodes.length; i++) {
+        for (let j = i + 1; j < nodes.length; j++) {
+          const a = nodes[i], b = nodes[j];
+          let dx = b.x - a.x, dy = b.y - a.y;
+          let dist2 = dx * dx + dy * dy + 0.1;
+          const force = 2600 / dist2;
+          const dist = Math.sqrt(dist2);
+          const fx = (dx / dist) * force, fy = (dy / dist) * force;
+          a.vx -= fx; a.vy -= fy;
+          b.vx += fx; b.vy += fy;
+        }
+      }
+
+      for (const e of data.edges) {
+        const a = nodeById.get(e.source), b = nodeById.get(e.target);
+        if (!a || !b) continue;
+        const targetDist = e.type === 'wikilink' ? 105 : (e.type === 'category' ? 115 : 145);
+        const dx = b.x - a.x, dy = b.y - a.y;
+        const dist = Math.sqrt(dx * dx + dy * dy) || 1;
+        const f = (dist - targetDist) * 0.028;
+        const fx = (dx / dist) * f, fy = (dy / dist) * f;
+        a.vx += fx; a.vy += fy;
+        b.vx -= fx; b.vy -= fy;
+      }
+
+      for (const n of nodes) {
+        if (n === dragged) continue;
+        n.vx += (cx - n.x) * 0.004;
+        n.vy += (cy - n.y) * 0.004;
+        n.vx *= 0.85;
+        n.vy *= 0.85;
+        n.x += n.vx;
+        n.y += n.vy;
+      }
+
+      // Draw
+      ctx.clearRect(0, 0, rect.width, rect.height);
+      ctx.save();
+      ctx.translate(rect.width / 2, rect.height / 2);
+      ctx.scale(cam.scale, cam.scale);
+      ctx.translate(-rect.width / 2 + cam.x, -rect.height / 2 + cam.y);
+
+      const neighborSet = new Set();
+      if (hovered) {
+        neighborSet.add(hovered.id);
+        data.edges.forEach(e => {
+          if (e.source === hovered.id) neighborSet.add(e.target);
+          if (e.target === hovered.id) neighborSet.add(e.source);
+        });
+      }
+
+      // Edges
+      for (const e of data.edges) {
+        const a = nodeById.get(e.source), b = nodeById.get(e.target);
+        if (!a || !b) continue;
+        const active = !hovered || (e.source === hovered.id || e.target === hovered.id);
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        if (e.type === 'wikilink') {
+          ctx.strokeStyle = active ? (isDark ? 'rgba(45,212,191,0.75)' : 'rgba(15,118,110,0.65)') : 'rgba(148,163,184,0.12)';
+          ctx.lineWidth = active ? 2 : 1;
+          ctx.setLineDash([]);
+        } else if (e.type === 'tag') {
+          ctx.strokeStyle = active ? 'rgba(99,102,241,0.45)' : 'rgba(148,163,184,0.1)';
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 4]);
+        } else {
+          ctx.strokeStyle = active ? (isDark ? 'rgba(148,163,184,0.35)' : 'rgba(100,116,139,0.28)') : 'rgba(148,163,184,0.08)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([]);
+        }
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Nodes
+      for (const n of nodes) {
+        const active = !hovered || neighborSet.has(n.id);
+        ctx.globalAlpha = active ? 1 : 0.22;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.radius, 0, Math.PI * 2);
+
+        if (n.kind === 'category') {
+          ctx.fillStyle = '#0f766e';
+          ctx.fill();
+        } else if (n.kind === 'ghost') {
+          ctx.fillStyle = isDark ? '#0b1120' : '#ffffff';
+          ctx.fill();
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([3, 2]);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        } else {
+          ctx.fillStyle = '#2563eb';
+          ctx.fill();
+        }
+
+        if (hovered === n) {
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = isDark ? '#e2e8f0' : '#0f172a';
+        ctx.font = n.kind === 'category' ? '600 12px sans-serif' : '500 11.5px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(n.label, n.x, n.y + n.radius + 13);
+      }
+      ctx.globalAlpha = 1;
+      ctx.restore();
+
+      graphAnimId = requestAnimationFrame(tick);
+    }
+    tick();
+  }
+
+  // 5. Daily Health Journal (.md based)
+  function renderJournal(main) {
+    const journals = State.notes
+      .filter(n => n.isJournal && n.journalMetrics)
+      .sort((a, b) => a.journalMetrics.date.localeCompare(b.journalMetrics.date));
+
+    const today = todayStr(0);
+    const todayEntry = journals.find(j => j.journalMetrics.date === today);
+    const tm = todayEntry?.journalMetrics || { sleep: 7.5, energy: 7, mood: 7, exercise: 30, weight: 68.0 };
+
+    main.innerHTML = `
+      <div class="grid grid-2" style="align-items:start;">
+        <div class="card">
+          <div class="card-title">
+            <span>📝 記錄每日健康日誌（自動存成 Daily Journal/${today}.md）</span>
+          </div>
+          <div class="grid grid-2" style="gap:10px; margin-bottom:10px;">
+            <div>
+              <label style="font-size:12px; color:var(--text-sub);">日期</label>
+              <input type="date" id="jDate" value="${today}">
+            </div>
+            <div>
+              <label style="font-size:12px; color:var(--text-sub);">睡眠時數 (小時)</label>
+              <input type="number" step="0.1" id="jSleep" value="${tm.sleep}">
+            </div>
+            <div>
+              <label style="font-size:12px; color:var(--text-sub);">精力 Energy (1-10)</label>
+              <input type="number" min="1" max="10" id="jEnergy" value="${tm.energy}">
+            </div>
+            <div>
+              <label style="font-size:12px; color:var(--text-sub);">心情 Mood (1-10)</label>
+              <input type="number" min="1" max="10" id="jMood" value="${tm.mood}">
+            </div>
+            <div>
+              <label style="font-size:12px; color:var(--text-sub);">運動時間 (分鐘)</label>
+              <input type="number" id="jExercise" value="${tm.exercise}">
+            </div>
+            <div>
+              <label style="font-size:12px; color:var(--text-sub);">體重 (kg)</label>
+              <input type="number" step="0.1" id="jWeight" value="${tm.weight}">
+            </div>
+          </div>
+          <div style="margin-bottom:12px;">
+            <label style="font-size:12px; color:var(--text-sub);">今日症狀 / 飲食 / 身體觀察</label>
+            <textarea id="jNote" rows="4" placeholder="例如：昨晚深睡不錯，早上做咗 30 分鐘帶氧運動...">${escapeHtml(todayEntry ? todayEntry.body.replace(/^# .+\n*/m, '').trim() : '')}</textarea>
+          </div>
+          <button class="btn btn-primary" id="btnSaveJournal">💾 儲存為 .md 日誌</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">
+            <span>📈 近期健康趨勢（直接從 .md YAML 解析）</span>
+            <button class="btn btn-sm" id="btnExportCsv">⬇ 匯出 CSV</button>
+          </div>
+          <div id="journalChartBox" style="margin-bottom:14px;">${renderJournalSvgChart(journals.slice(-14))}</div>
+          <div style="max-height:220px; overflow-y:auto;">
+            ${[...journals].reverse().map(j => `
+              <div class="list-row" data-open-j="${escapeHtml(j.path)}">
+                <div>
+                  <strong>${escapeHtml(j.journalMetrics.date)}</strong>
+                  <span style="font-size:12px; color:var(--text-sub); margin-left:8px;">
+                    😴 ${j.journalMetrics.sleep}h · ⚡ ${j.journalMetrics.energy}/10 · 😊 ${j.journalMetrics.mood}/10 · 🏃 ${j.journalMetrics.exercise}m
+                  </span>
+                </div>
+                <span style="font-size:11.5px; color:var(--text-muted);">${j.journalMetrics.weight ? j.journalMetrics.weight + 'kg' : ''}</span>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+
+    $('#btnSaveJournal').onclick = async () => {
+      const date = $('#jDate').value || today;
+      const raw = serializeMarkdownNote({
+        title: date,
+        category: 'Daily Journal',
+        tags: ['Journal'],
+        extraYaml: {
+          date,
+          sleep: Number($('#jSleep').value) || 0,
+          energy: Number($('#jEnergy').value) || 0,
+          mood: Number($('#jMood').value) || 0,
+          exercise: Number($('#jExercise').value) || 0,
+          weight: Number($('#jWeight').value) || 0
+        },
+        body: $('#jNote').value.trim() || '日常紀錄。'
+      });
+      const note = parseMarkdownNote(`Daily Journal/${date}.md`, raw);
+      await saveNote(note);
+      showToast(`已儲存 Daily Journal/${date}.md`);
+      renderJournal(main);
+    };
+
+    $('#btnExportCsv').onclick = exportJournalCsv;
+    $$('[data-open-j]', main).forEach(el => {
+      el.onclick = () => { State.selectedPath = el.dataset.openJ; State.editMode = false; navigate('repository'); };
+    });
+  }
+
+  function renderJournalSvgChart(items) {
+    if (items.length < 2) return '<div style="color:var(--text-muted); padding:20px 0;">至少需要 2 天日誌以顯示趨勢線。</div>';
+    const w = 460, h = 150, pad = 24;
+    const xStep = (w - pad * 2) / (items.length - 1);
+    const makePath = (getter, maxVal) => items.map((it, idx) => {
+      const x = pad + idx * xStep;
+      const y = h - pad - (Math.min(maxVal, getter(it.journalMetrics)) / maxVal) * (h - pad * 2);
+      return `${idx === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+
+    return `
+      <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:160px; background:var(--bg-muted); border-radius:8px;">
+        <path d="${makePath(m => m.sleep, 10)}" fill="none" stroke="#0f766e" stroke-width="2.5"/>
+        <path d="${makePath(m => m.energy, 10)}" fill="none" stroke="#2563eb" stroke-width="2.5"/>
+        <path d="${makePath(m => m.mood, 10)}" fill="none" stroke="#d97706" stroke-width="2" stroke-dasharray="4 3"/>
+        ${items.map((it, idx) => `<text x="${pad + idx * xStep}" y="${h - 6}" font-size="9" text-anchor="middle" fill="var(--text-muted)">${it.journalMetrics.date.slice(5)}</text>`).join('')}
+      </svg>
+      <div style="display:flex; gap:14px; font-size:11.5px; color:var(--text-sub); margin-top:6px;">
+        <span style="color:#0f766e;">━━ 睡眠 (h)</span>
+        <span style="color:#2563eb;">━━ 精力 (/10)</span>
+        <span style="color:#d97706;">┅┅ 心情 (/10)</span>
+      </div>
+    `;
+  }
+
+  // 6. Search
+  function renderSearch(main) {
+    const allTags = Array.from(new Set(State.notes.flatMap(n => n.tags))).sort();
+    const q = State.searchQuery.trim().toLowerCase();
+    const tag = State.searchTag;
+
+    const results = State.notes.filter(n => {
+      if (tag && !n.tags.includes(tag)) return false;
+      if (!q) return true;
+      return n.title.toLowerCase().includes(q) ||
+        n.category.toLowerCase().includes(q) ||
+        n.raw.toLowerCase().includes(q);
+    });
+
+    main.innerHTML = `
+      <div class="card" style="margin-bottom:16px;">
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input type="text" id="searchInput" value="${escapeHtml(State.searchQuery)}" placeholder="搜尋標題、全文內容、分類或 [[關聯概念]]...">
+          ${State.searchTag || State.searchQuery ? `<button class="btn" id="btnClearSearch">清除</button>` : ''}
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:6px;">
+          ${allTags.map(t => `<span class="tag ${t === tag ? 'accent' : ''}" data-filter-tag="${escapeHtml(t)}">#${escapeHtml(t)}</span>`).join('')}
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">搜尋結果（${results.length} 篇）</div>
+        ${results.map(n => `
+          <div class="list-row" data-open-search="${escapeHtml(n.path)}">
+            <div>
+              <div style="font-weight:600;">${escapeHtml(n.title)}</div>
+              <div style="font-size:12px; color:var(--text-sub); margin-top:2px;">
+                ${escapeHtml(n.category)} · ${escapeHtml(n.body.replace(/#+\s*/g, '').slice(0, 90))}...
+              </div>
+            </div>
+            <span class="tag">${escapeHtml(n.updatedAt.slice(0, 10))}</span>
+          </div>
+        `).join('') || '<div style="color:var(--text-muted);">搵唔到符合條件嘅筆記。</div>'}
+      </div>
+    `;
+
+    const sInput = $('#searchInput');
+    sInput.focus();
+    sInput.oninput = (e) => { State.searchQuery = e.target.value; renderSearch(main); };
+    if ($('#btnClearSearch')) {
+      $('#btnClearSearch').onclick = () => { State.searchQuery = ''; State.searchTag = ''; renderSearch(main); };
+    }
+    $$('[data-filter-tag]', main).forEach(el => {
+      el.onclick = () => {
+        State.searchTag = State.searchTag === el.dataset.filterTag ? '' : el.dataset.filterTag;
+        renderSearch(main);
+      };
+    });
+    $$('[data-open-search]', main).forEach(el => {
+      el.onclick = () => { State.selectedPath = el.dataset.openSearch; State.editMode = false; navigate('repository'); };
+    });
+  }
+
+  // 7. Review System
+  function renderReview(main) {
+    const daysMap = { weekly: 7, monthly: 30, quarterly: 90 };
+    const days = daysMap[State.reviewPeriod] || 7;
+    const cutoff = todayStr(-days);
+
+    const recentNotes = State.notes.filter(n => !n.isJournal && (n.updatedAt || '') >= cutoff);
+    const recentJournals = State.notes.filter(n => n.isJournal && (n.journalMetrics?.date || '') >= cutoff);
+
+    const tagFreq = {};
+    recentNotes.forEach(n => n.tags.forEach(t => tagFreq[t] = (tagFreq[t] || 0) + 1));
+    const topTags = Object.entries(tagFreq).sort((a, b) => b[1] - a[1]).slice(0, 8);
+
+    const catFreq = {};
+    recentNotes.forEach(n => catFreq[n.category] = (catFreq[n.category] || 0) + 1);
+    const topCats = Object.entries(catFreq).sort((a, b) => b[1] - a[1]);
+
+    const avg = (fn) => recentJournals.length
+      ? (recentJournals.reduce((s, j) => s + fn(j.journalMetrics), 0) / recentJournals.length).toFixed(1)
+      : '-';
+
+    const prompts = {
+      weekly: ['呢個星期我學咗邊幾個最有用嘅健康概念？', '有邊個健康主題反覆出現？'],
+      monthly: ['今個月我邊個健康領域擴張得最快？', '睡眠、運動同精力之間有咩規律浮現？'],
+      quarterly: ['過去一季最主導我關注嘅健康議題係咩？', '邊啲知識節點需要更深入查證或覆診跟進？']
+    }[State.reviewPeriod];
+
+    main.innerHTML = `
+      <div style="display:flex; gap:8px; margin-bottom:16px;">
+        <button class="btn ${State.reviewPeriod === 'weekly' ? 'btn-primary' : ''}" data-period="weekly">Weekly 週回顧 (7天)</button>
+        <button class="btn ${State.reviewPeriod === 'monthly' ? 'btn-primary' : ''}" data-period="monthly">Monthly 月回顧 (30天)</button>
+        <button class="btn ${State.reviewPeriod === 'quarterly' ? 'btn-primary' : ''}" data-period="quarterly">Quarterly 季回顧 (90天)</button>
+      </div>
+
+      <div class="grid grid-3" style="margin-bottom:16px;">
+        <div class="card">
+          <div class="card-title">期間新增 / 更新知識</div>
+          <div class="stat-num">${recentNotes.length} 篇</div>
+          <div class="stat-sub">成長最多：${topCats[0] ? `${topCats[0][0]} (${topCats[0][1]})` : '-'}</div>
+        </div>
+        <div class="card">
+          <div class="card-title">日誌指標均值</div>
+          <div class="stat-num">${avg(m => m.sleep)} h</div>
+          <div class="stat-sub">精力 ${avg(m => m.energy)}/10 · 心情 ${avg(m => m.mood)}/10</div>
+        </div>
+        <div class="card">
+          <div class="card-title">高頻健康主題標籤</div>
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
+            ${topTags.map(([t, c]) => `<span class="tag accent">#${escapeHtml(t)} (${c})</span>`).join('') || '<span style="color:var(--text-muted);">暫無</span>'}
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">✍ 寫入定期 Review 筆記（直接存成 Learning Notes/${State.reviewPeriod}-review-${todayStr()}.md）</div>
+        <div style="background:var(--bg-muted); padding:10px 14px; border-radius:8px; margin-bottom:12px; font-size:13px;">
+          ${prompts.map(p => `<div>• ${escapeHtml(p)}</div>`).join('')}
+        </div>
+        <textarea id="reviewMemo" rows="6" placeholder="記下今期你對自己健康知識同身體趨勢嘅關鍵洞察..."></textarea>
+        <div style="margin-top:10px; display:flex; justify-content:flex-end;">
+          <button class="btn btn-primary" id="btnSaveReview">💾 儲存 Review 筆記</button>
+        </div>
+      </div>
+    `;
+
+    $$('[data-period]', main).forEach(btn => {
+      btn.onclick = () => { State.reviewPeriod = btn.dataset.period; renderReview(main); };
+    });
+    $('#btnSaveReview').onclick = async () => {
+      const text = $('#reviewMemo').value.trim();
+      if (!text) return showToast('請先寫入回顧內容');
+      const title = `${State.reviewPeriod.toUpperCase()} Review ${todayStr()}`;
+      const body = `## 引導問題\n${prompts.map(p => `- ${p}`).join('\n')}\n\n## 期內統計\n- 新增知識：${recentNotes.length} 篇\n- 平均睡眠：${avg(m => m.sleep)} 小時\n\n## 個人洞察\n${text}`;
+      const raw = serializeMarkdownNote({ title, category: 'Learning Notes', tags: ['Review', State.reviewPeriod], body });
+      const note = parseMarkdownNote(`Learning Notes/${sanitizeFilename(title)}.md`, raw);
+      await saveNote(note);
+      showToast('已儲存回顧筆記！');
+      State.selectedPath = note.path;
+      navigate('repository');
+    };
+  }
+
+  // 8. Settings & Backup
+  function renderSettings(main) {
+    main.innerHTML = `
+      <div class="grid grid-2">
+        <div class="card">
+          <div class="card-title">📁 本地資料夾直連（File System Access API）</div>
+          <p style="font-size:13px; color:var(--text-sub); margin-top:0;">
+            喺桌面版 Chrome / Edge 直接打開呢個 HTML 時，可揀選電腦入面嘅 <code>Health Vault/</code> 資料夾（例如放喺 iCloud / OneDrive / Obsidian），之後每次儲存會同步寫入真實 <code>.md</code> 檔。
+          </p>
+          <p style="font-size:12px; color:var(--text-muted);">
+            如喺預覽框（iframe）或手機 Safari 使用，系統會自動安全降級至 IndexedDB 儲存，你隨時可以用右邊功能一鍵匯出完整 <code>.zip</code>。
+          </p>
+          <button class="btn btn-primary" id="btnConnectFolder">🔗 連接本地 Health Vault 資料夾</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">📦 資料主權：匯出與還原（Export / Import）</div>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <button class="btn" id="btnSetExportZip">📦 匯出完整 Health Vault (.zip 含資料夾與 .md)</button>
+            <button class="btn" id="btnSetExportJson">🧾 匯出 JSON 全庫備份</button>
+            <button class="btn" id="btnSetExportCsv">📊 匯出 Daily Journal (.csv)</button>
+            <hr style="border:none; border-top:1px solid var(--border); width:100%; margin:4px 0;">
+            <button class="btn" id="btnSetImportFiles">📥 匯入 .md 筆記 或 JSON 備份（支援多選）</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🧪 示範資料管理</div>
+          <p style="font-size:13px; color:var(--text-sub); margin-top:0;">
+            你可以隨時清空現有資料重新開始，或者重新載入預設嘅健康知識圖譜示範資料。
+          </p>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn" id="btnResetSeed">♻️ 重設為示範知識庫</button>
+            <button class="btn btn-danger" id="btnClearAll">🗑 清空全部資料</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-title">🏛 系統架構哲學</div>
+          <div style="font-size:12.5px; color:var(--text-sub); line-height:1.7;">
+            • <strong>Markdown First</strong>：所有資料皆為純文字 <code>.md</code> + YAML。<br>
+            • <strong>Zero API Lock-in</strong>：不依賴任何付費 API，永遠離線可用。<br>
+            • <strong>可複製架構</strong>：同一套結構可直接複製成 <code>IOS</code>（Investment OS）同 <code>LOS</code>（Learning OS）。
+          </div>
+        </div>
+      </div>
+    `;
+
+    $('#btnConnectFolder').onclick = async () => {
+      try {
+        await FolderSync.connect();
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+    $('#btnSetExportZip').onclick = exportVaultAsZip;
+    $('#btnSetExportJson').onclick = exportVaultAsJson;
+    $('#btnSetExportCsv').onclick = exportJournalCsv;
+    $('#btnSetImportFiles').onclick = () => $('#importFilesInput').click();
+
+    $('#btnClearAll').onclick = async () => {
+      if (!confirm('確定清空目前所有筆記與日誌？（建議先匯出 .zip 備份）')) return;
+      await DB.clearNotes();
+      await DB.setMeta('seeded', true);
+      await reloadNotesFromDB();
+      State.selectedPath = null;
+      showToast('已清空所有資料');
+      renderSettings(main);
+    };
+
+    $('#btnResetSeed').onclick = async () => {
+      if (!confirm('將會重新寫入預設示範筆記，確定繼續？')) return;
+      for (const s of getSeedNotes()) {
+        await DB.putNote({ path: s.path, raw: s.raw, updatedAt: s.updatedAt });
+      }
+      await reloadNotesFromDB();
+      showToast('已重新載入示範筆記');
+      navigate('dashboard');
+    };
+  }
+
+  // ---------- Import Handler ----------
+  $('#importFilesInput').onchange = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) return;
+    let importedCount = 0;
+
+    for (const file of files) {
+      const text = await file.text();
+      if (file.name.endsWith('.json')) {
+        try {
+          const parsed = JSON.parse(text);
+          const list = Array.isArray(parsed.notes) ? parsed.notes : (Array.isArray(parsed) ? parsed : []);
+          for (const item of list) {
+            if (item.path && item.raw) {
+              await DB.putNote({ path: item.path, raw: item.raw, updatedAt: item.updatedAt || todayStr() });
+              importedCount++;
+            }
+          }
+        } catch {
+          showToast(`無法解析 JSON：${file.name}`);
+        }
+      } else {
+        const parsed = parseMarkdownNote(`Learning Notes/${file.name}`, text);
+        const folder = CATEGORIES.includes(parsed.category) ? parsed.category : 'Learning Notes';
+        const finalPath = `${folder}/${file.name.endsWith('.md') ? file.name : file.name + '.md'}`;
+        await DB.putNote({ path: finalPath, raw: text, updatedAt: parsed.updatedAt || todayStr() });
+        importedCount++;
+      }
+    }
+    e.target.value = '';
+    await reloadNotesFromDB();
+    showToast(`成功匯入 ${importedCount} 份檔案`);
+    renderCurrentView();
+  };
+
+  // ---------- Global Wiring & Boot ----------
+  $$('.nav-btn').forEach(btn => {
+    btn.onclick = () => navigate(btn.dataset.view);
+  });
+  $('#btnQuickInbox').onclick = () => navigate('inbox');
+  $('#btnQuickSearch').onclick = () => navigate('search');
+  $('#btnQuickExportZip').onclick = exportVaultAsZip;
+  $('#btnMenuToggle').onclick = () => $('#sidebar').classList.toggle('open');
+  $('#btnToggleTheme').onclick = async () => {
+    const curr = document.documentElement.getAttribute('data-theme');
+    const next = curr === 'dark' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', next);
+    await DB.setMeta('theme', next);
+  };
+
+  async function boot() {
+    await DB.init();
+    const savedTheme = await DB.getMeta('theme');
+    if (savedTheme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+
+    const seeded = await DB.getMeta('seeded');
+    const existing = await DB.getAllNotes();
+    if (!seeded && existing.length === 0) {
+      for (const s of getSeedNotes()) {
+        await DB.putNote({ path: s.path, raw: s.raw, updatedAt: s.updatedAt });
+      }
+      await DB.setMeta('seeded', true);
+    }
+
+    await reloadNotesFromDB();
+    navigate('dashboard');
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>
